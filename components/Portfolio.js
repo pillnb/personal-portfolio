@@ -287,7 +287,7 @@ const flow = [
     text: "pengelolaan pegawai di PT BKI dipindahkan ke satu aplikasi web terpusat.", tools: "Next.js, PostgreSQL, Prisma" },
 ];
 
-function Hero() {
+function Hero({ onProject }) {
   const section = useRef(null);
   const active = useInView(section);
   const reduced = useReducedMotion();
@@ -314,7 +314,7 @@ function Hero() {
   const portraitRoll = useTransform(scroll, [0, 1], [0, -4]);
 
   return (
-    <section id="top" className="hero" ref={section}
+    <section id="top" className="hero field-notes" ref={section}
       onPointerMove={(event) => {
         if (!pointerEnabled || event.pointerType !== "mouse") return;
         const box = event.currentTarget.getBoundingClientRect();
@@ -327,7 +327,8 @@ function Hero() {
         style={{ "--glow-x": glowX, "--glow-y": glowY, opacity: glowOpacity }} />}
       <div className="wrap hero-grid">
         <motion.div className="hero-intro" style={{ y: reduced ? 0 : textY, opacity: reduced ? 1 : textOpacity }}>
-          <h1 className="hero-name"><mark>{profile.name}</mark></h1>
+          <p className="field-kicker">Catatan dari meja analis <span aria-hidden="true">✳</span></p>
+          <h1 className="hero-name"><span className="field-hello">Halo, aku</span> <span className="field-name">{profile.name}</span></h1>
           <TypingRoles active={active} reduced={reduced} />
           <p className="hero-goal"><i aria-hidden="true" />{profile.goal}</p>
           <div className="hero-cta">
@@ -340,6 +341,12 @@ function Hero() {
           y: reduced ? 0 : portraitY, scale: reduced ? 1 : portraitScale, rotate: reduced ? 0 : portraitRoll,
         }}>
           <Avatar cursorX={cursorX} cursorY={cursorY} scroll={scroll} enabled={pointerEnabled} reduced={reduced} />
+          <button className="field-note" type="button" onClick={() => onProject("sig")}>
+            <span className="field-note-label">Dari catatanku</span>
+            <strong>7 SOP BPMN</strong>
+            <span>Bappeda Jatim</span>
+          </button>
+          <a className="field-journal" href="#journal"><span aria-hidden="true">✦</span> Buka jurnal proyekku</a>
         </motion.div>
       </div>
     </section>
@@ -772,7 +779,7 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
         <AppearanceControls />
       </header>
       <main>
-        <Hero /><HeroFlow onProject={openProject} /><FeaturedTrail />
+        <Hero onProject={openProject} /><HeroFlow onProject={openProject} /><FeaturedTrail />
         <FeaturedProjects onOpen={open} galleries={galleries} /><About /><Board onOpen={open} galleries={galleries} /><Skills />
         <WorkRibbon thumbnails={ribbonThumbnails} onProject={openProject} />
         <Projects onOpen={open} galleries={galleries} /><Experience onOpen={open} /><Certs onOpen={open} />
