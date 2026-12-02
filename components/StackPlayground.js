@@ -9,13 +9,9 @@ const LIVE = 12;
 const GRAVITY = 1.15;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export default function StackPlayground({ groups }) {
+export default function StackPlayground({ tools: toolList }) {
   const reduce = useReducedMotion();
-  const tools = useMemo(() => {
-    const seen = new Set();
-    return groups.flatMap((g) => g.items.map((name) => ({ name, color: g.color, hex: HEX[g.color] ?? "#4285f4" })))
-      .filter((t) => !seen.has(t.name) && seen.add(t.name)).map((t, i) => ({ ...t, id: `t${i}` }));
-  }, [groups]);
+  const tools = useMemo(() => toolList.map((t, i) => ({ ...t, id: `t${i}`, hex: HEX[t.color] ?? "#4285f4" })), [toolList]);
   const stageRef = useRef(null), canvasRef = useRef(null), labelRef = useRef(null), els = useRef({});
   const arenaActions = useRef(null);
   const [counts, setCounts] = useState({ live: 0, reserve: Math.max(0, tools.length - LIVE), blasted: 0 });
@@ -275,22 +271,19 @@ export default function StackPlayground({ groups }) {
 
   return (
     <div className="pg-wrap">
-      <div className="pg-head">
-        <h3>Tech Stack Blast</h3>
-        <p>{reduce || fallback ? "Alat yang kupakai untuk analisis dan pengembangan." : "Seret untuk melempar. Ketuk dua kali untuk meledakkan."}</p>
-      </div>
       {reduce || fallback ? (
         <ul className="pg-static">{tools.map((t) => <li key={t.id} style={{ "--c": t.color }}><b><StackIcon name={t.name} /></b>{t.name}</li>)}</ul>
       ) : (
         <div className="pg-stage" ref={stageRef} data-zero-g={zeroG} role="group" aria-label="Mainan: alat-alat yang kupakai, bisa dilempar dan diledakkan">
-          {tools.map((t) => (
-            <button key={t.id} type="button" className="pg-box" data-id={t.id} data-state="idle" tabIndex={-1}
+          {tools.map((t, i) => (
+            <button key={t.id} type="button" className={`pg-box ${i % 2 ? "is-outline" : "is-solid"}${t.hex === "#fbbc05" ? " is-y" : ""}`} data-id={t.id} data-state="idle" tabIndex={-1}
               ref={(el) => { if (el) els.current[t.id] = el; }}
               aria-label={`${t.name}. Seret untuk melempar, ketuk dua kali untuk meledakkan. Tekan Enter untuk melompat, Shift dan Enter untuk meledakkan.`}
               style={{ "--c": t.color }}><StackIcon name={t.name} /></button>
           ))}
           <canvas className="pg-fx" ref={canvasRef} aria-hidden="true" />
           <div className="pg-label" ref={labelRef} aria-hidden="true" />
+          <p className="pg-hint" aria-hidden="true">Seret &amp; lempar. Ketuk dua kali untuk meledakkan.</p>
         </div>
       )}
       {!reduce && !fallback && (

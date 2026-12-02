@@ -2,13 +2,16 @@
 import AppearanceControls from "./AppearanceControls";
 import StackPlayground from "./StackPlayground";
 import WorkRibbon from "./WorkRibbon";
+import Hero, { HeroFlow } from "./Hero";
+import DigitalCard from "./DigitalCard";
+import CursorFX from "./CursorFX";
 import { useEffect, useRef, useState } from "react";
 import {
   motion, AnimatePresence, MotionConfig, useScroll, useSpring, useMotionValue,
   useTransform, useInView, animate,
 } from "framer-motion";
 import { useReducedMotion } from "../lib/useReducedMotion";
-import { profile, stats, stickers, skills, projects, featuredCases, jobs, certs } from "../lib/data";
+import { profile, stats, stickers, skills, techStack, projects, featuredCases, jobs, certs } from "../lib/data";
 import JournalBook from "./JournalBook";
 
 const DEV = process.env.NODE_ENV !== "production";
@@ -189,194 +192,6 @@ function Modal({ item, start = 0, onClose }) {
   );
 }
 
-/* ---------- hero ---------- */
-const skillNames = skills.flatMap(({ items }) => items);
-const orbitTools = [
-  ["SQL", "--b", -1, -0.7, 0.9], ["Python", "--r", 1, -0.65, 1.2],
-  ["Power BI", "--y", -1, 0.12, 0.65], ["Tableau", "--g", 1, 0.18, 0.8],
-  ["Next.js", "--g", -0.8, 0.85, 1.1], ["PostgreSQL", "--b", 0.85, 0.9, 1.35],
-].flatMap(([name, ...placement]) => {
-  const skill = skillNames.find((item) => item === name);
-  return skill ? [[skill, ...placement]] : [];
-});
-
-function OrbitLabel({ tool, cursorX, cursorY, scroll, reduced }) {
-  const [name, color, directionX, directionY, depth] = tool;
-  const x = useTransform([cursorX, scroll], ([pointer, amount]) => pointer * 25 * depth + amount * 25 * directionX * depth);
-  const y = useTransform([cursorY, scroll], ([pointer, amount]) => pointer * 21 * depth + amount * 23 * directionY * depth);
-  return (
-    <motion.span className="hero-orbit-label" aria-hidden="true"
-      style={{ "--skill-color": `var(${color})`, x: reduced ? 0 : x, y: reduced ? 0 : y }}>
-      <span><i />{name}</span>
-    </motion.span>
-  );
-}
-
-function Avatar({ cursorX, cursorY, scroll, enabled, reduced }) {
-  const [err, setErr] = useState(false);
-  const rotateY = useTransform(cursorX, [-0.5, 0.5], [-9, 9]);
-  const rotateX = useTransform(cursorY, [-0.5, 0.5], [8, -8]);
-  const blobX = useTransform([cursorX, scroll], ([pointer, amount]) => -pointer * 29 + amount * 18);
-  const blobY = useTransform([cursorY, scroll], ([pointer, amount]) => -pointer * 24 + amount * 15);
-  const photoX = useTransform(cursorX, [-0.5, 0.5], [-5, 5]);
-  const photoY = useTransform(cursorY, [-0.5, 0.5], [-5, 5]);
-  return (
-    <div className="stage">
-      <motion.div className="avatar" style={{ rotateX: enabled ? rotateX : 0, rotateY: enabled ? rotateY : 0, transformPerspective: 900 }}>
-        <motion.div className="blob" style={{ x: reduced ? 0 : blobX, y: reduced ? 0 : blobY }} />
-        <motion.div className="photo" style={{ x: enabled ? photoX : 0, y: enabled ? photoY : 0 }}>
-          {err ? <div className="fallback" aria-hidden="true">V</div>
-            : <img src="/photo.png" alt={`Foto ${profile.name}`} draggable={false} onError={() => setErr(true)} />}
-        </motion.div>
-      </motion.div>
-      {orbitTools.map((tool) => (
-        <OrbitLabel key={tool[0]} tool={tool} cursorX={cursorX} cursorY={cursorY} scroll={scroll}
-          reduced={reduced} />
-      ))}
-    </div>
-  );
-}
-
-function TypingRoles({ active, reduced }) {
-  const roles = profile.roles;
-  const [frame, setFrame] = useState({ index: 0, count: roles[0].length, phase: "hold" });
-  const role = roles[frame.index];
-
-  useEffect(() => {
-    if (!active || reduced) return;
-    let timer;
-    const schedule = () => {
-      clearTimeout(timer);
-      if (document.hidden) return;
-      const delay = { type: 76, hold: 1700, erase: 46, gap: 230 }[frame.phase];
-      timer = setTimeout(() => {
-        setFrame((current) => {
-          switch (current.phase) {
-            case "hold": return { ...current, phase: "erase" };
-            case "erase": return { ...current, count: current.count - 1, phase: current.count === 1 ? "gap" : "erase" };
-            case "gap": return { index: (current.index + 1) % roles.length, count: 0, phase: "type" };
-            default: return { ...current, count: current.count + 1, phase: current.count + 1 === role.length ? "hold" : "type" };
-          }
-        });
-      }, delay);
-    };
-    schedule();
-    document.addEventListener("visibilitychange", schedule);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", schedule);
-    };
-  }, [active, reduced, frame, role.length, roles]);
-
-  return (
-    <p className={`hero-roles${active ? "" : " is-paused"}`}>
-      <span className="hero-roles-static">{roles.join(" ? ")}</span>
-      <span className="hero-roles-motion" aria-hidden="true">
-        <span className="hero-role-text">{role.slice(0, frame.count)}<i /></span>
-      </span>
-    </p>
-  );
-}
-
-const flow = [
-  { label: "Data", color: "var(--b)", project: "sig", big: "37.000+",
-    text: "dataset tabular dan 300 dataset geospasial dievaluasi untuk menemukan celah kualitas data.", tools: "SQL, Python, Power BI" },
-  { label: "Proses", color: "var(--r)", project: "sig", big: "7 SOP",
-    text: "alur kerja pengelolaan data distandarkan menjadi SOP berbasis BPMN.", tools: "BPMN, SWOT, Ward & Peppard" },
-  { label: "Sistem", color: "var(--g)", project: "bki", big: "Excel → Web",
-    text: "pengelolaan pegawai di PT BKI dipindahkan ke satu aplikasi web terpusat.", tools: "Next.js, PostgreSQL, Prisma" },
-];
-
-function Hero({ onProject }) {
-  const section = useRef(null);
-  const active = useInView(section);
-  const reduced = useReducedMotion();
-  const [finePointer, setFinePointer] = useState(false);
-  useEffect(() => {
-    const query = matchMedia("(hover: hover) and (pointer: fine)");
-    const update = () => setFinePointer(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  const pointerEnabled = finePointer && !reduced;
-  const cursorX = useSpring(0, { stiffness: 115, damping: 22 });
-  const cursorY = useSpring(0, { stiffness: 115, damping: 22 });
-  const glowX = useTransform(cursorX, [-0.5, 0.5], ["0%", "100%"]);
-  const glowY = useTransform(cursorY, [-0.5, 0.5], ["0%", "100%"]);
-  const glowOpacity = useSpring(0, { stiffness: 115, damping: 25 });
-  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
-  const scroll = useSpring(scrollYProgress, { stiffness: 120, damping: 29 });
-  const textY = useTransform(scroll, [0, 1], [0, 98]);
-  const textOpacity = useTransform(scroll, [0.12, 0.88], [1, 0.24]);
-  const portraitY = useTransform(scroll, [0, 1], [0, 56]);
-  const portraitScale = useTransform(scroll, [0, 1], [1, 0.94]);
-  const portraitRoll = useTransform(scroll, [0, 1], [0, -4]);
-
-  return (
-    <section id="top" className="hero field-notes" ref={section}
-      onPointerMove={(event) => {
-        if (!pointerEnabled || event.pointerType !== "mouse") return;
-        const box = event.currentTarget.getBoundingClientRect();
-        cursorX.set(Math.max(-0.5, Math.min(0.5, (event.clientX - box.left) / box.width - 0.5)));
-        cursorY.set(Math.max(-0.5, Math.min(0.5, (event.clientY - box.top) / box.height - 0.5)));
-        glowOpacity.set(1);
-      }}
-      onPointerLeave={() => { cursorX.set(0); cursorY.set(0); glowOpacity.set(0); }}>
-      {pointerEnabled && <motion.div className="hero-glow" aria-hidden="true"
-        style={{ "--glow-x": glowX, "--glow-y": glowY, opacity: glowOpacity }} />}
-      <div className="wrap hero-grid">
-        <motion.div className="hero-intro" style={{ y: reduced ? 0 : textY, opacity: reduced ? 1 : textOpacity }}>
-          <p className="field-kicker">Catatan dari meja analis <span aria-hidden="true">✳</span></p>
-          <h1 className="hero-name"><span className="field-hello">Halo, aku</span> <span className="field-name">{profile.name}</span></h1>
-          <TypingRoles active={active} reduced={reduced} />
-          <p className="hero-goal"><i aria-hidden="true" />{profile.goal}</p>
-          <div className="hero-cta">
-            <a className="btn" href="#unggulan">Lihat proyek unggulan</a>
-            <a className="btn alt" href="#contact">Hubungi aku</a>
-            {profile.cv && <a className="btn alt" href={profile.cv} download>Unduh CV</a>}
-          </div>
-        </motion.div>
-        <motion.div className="hero-portrait" style={{
-          y: reduced ? 0 : portraitY, scale: reduced ? 1 : portraitScale, rotate: reduced ? 0 : portraitRoll,
-        }}>
-          <Avatar cursorX={cursorX} cursorY={cursorY} scroll={scroll} enabled={pointerEnabled} reduced={reduced} />
-          <button className="field-note" type="button" onClick={() => onProject("sig")}>
-            <span className="field-note-label">Dari catatanku</span>
-            <strong>7 SOP BPMN</strong>
-            <span>Bappeda Jatim</span>
-          </button>
-          <a className="field-journal" href="#journal"><span aria-hidden="true">✦</span> Buka jurnal proyekku</a>
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function HeroFlow({ onProject }) {
-  const reduced = useReducedMotion();
-  return (
-    <div className="wrap hero-flow">
-      <ol className="flow" aria-label="Cara kerjaku: dari data, ke proses, ke sistem">
-        {flow.map((f, k) => (
-          <motion.li key={f.label} style={{ "--c": f.color }}
-            initial={reduced ? false : { y: 20 }}
-            whileInView={{ y: 0 }} viewport={{ once: true, amount: 0.25 }}
-            transition={{ delay: reduced ? 0 : k * 0.12, duration: reduced ? 0 : 0.45 }}>
-            <button type="button" className="flow-card" onClick={() => onProject(f.project)}>
-              <span className="flow-label"><i aria-hidden="true" />{f.label}</span>
-              <strong className="flow-big">{f.big}</strong>
-              <span className="flow-text">{f.text}</span>
-              <span className="flow-tools">{f.tools}</span>
-              <span className="flow-go">Lihat studi kasus</span>
-            </button>
-          </motion.li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 function FeaturedTrail() {
   const ref = useRef(null);
   const reduceMotion = useReducedMotion();
@@ -471,6 +286,29 @@ function Board({ onOpen, galleries }) {
   );
 }
 
+function Marquee2({ items }) {
+  const outline = ["Terbuka untuk peluang", "Business Analyst", "System Analyst", "Data Analyst", "Siap berkolaborasi"];
+  const row = (arr, cls) => (
+    <div className={`mq2-row ${cls}`}>
+      <div className="mq2-track">
+        {[0, 1].map((n) => <div className="mq2-set" key={n}>{arr.map((t) => <span key={`${t}${n}`}>{t}<i /></span>)}</div>)}
+      </div>
+    </div>
+  );
+  return <div className="mq2" aria-hidden="true"><div className="mq2-in">{row(outline, "out")}{row(items, "rev")}</div></div>;
+}
+
+function TechStack() {
+  return (
+    <section id="stack">
+      <div className="wrap">
+        <Head title="Tech stack" sub="Alat yang kupakai untuk data, sistem, dan produk. Seret untuk melempar, ketuk dua kali untuk meledakkan." />
+        <Reveal><StackPlayground tools={techStack} /></Reveal>
+      </div>
+    </section>
+  );
+}
+
 function Skills() {
   const all = skills.flatMap((g) => g.items);
   return (
@@ -492,12 +330,7 @@ function Skills() {
           </div>
         ))}
       </div>
-      <div className="marquee" aria-hidden>
-        <div className="track">
-          {[...all, ...all].map((s, k) => <span key={k}>{s} <span style={{ color: COLORS[k % 4] }}>✦</span></span>)}
-        </div>
-      </div>
-      <div className="wrap"><StackPlayground groups={skills} /></div>
+      <Marquee2 items={all} />
     </section>
   );
 }
@@ -677,11 +510,6 @@ function Certs({ onOpen }) {
 
 function Contact() {
   const [toast, setToast] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const reduced = useReducedMotion();
-  const x = useSpring(0, { stiffness: 160, damping: 20 });
-  const y = useSpring(0, { stiffness: 160, damping: 20 });
-  const resetTilt = () => { x.set(0); y.set(0); };
   const copy = async () => {
     try { await navigator.clipboard.writeText(profile.email); setToast(true); setTimeout(() => setToast(false), 2000); } catch {}
   };
@@ -693,38 +521,7 @@ function Contact() {
         <Reveal>
           <GDots />
           <h2 className="big">Punya proyek atau lowongan untukku?</h2>
-          <button type="button" className="btn identity-toggle" aria-expanded={flipped} aria-controls="identity-card"
-            onClick={() => { resetTilt(); setFlipped(!flipped); }}>{flipped ? "Lihat profil" : "Balik kartu untuk lihat kontak"}</button>
-          <div className="identity-stage" onPointerLeave={resetTilt} onPointerMove={(event) => {
-            if (reduced || event.pointerType !== "mouse") return;
-            const box = event.currentTarget.getBoundingClientRect();
-            x.set((0.5 - (event.clientY - box.top) / box.height) * 12);
-            y.set(((event.clientX - box.left) / box.width - 0.5) * 12);
-          }}>
-            <motion.div className="identity-tilt" style={{ rotateX: x, rotateY: y }}>
-              <div className="identity-card" id="identity-card" data-flipped={flipped}>
-                <div className="identity-front" aria-hidden={flipped}>
-                  <img src="/photo.png" alt="" loading="lazy" />
-                  <div>
-                    <p className="identity-name">{profile.name}</p>
-                    <p>{profile.title}</p>
-                    <p className="identity-status">{profile.status}</p>
-                    <p>{profile.location}</p>
-                  </div>
-                </div>
-                <div className="identity-back" aria-hidden={!flipped}>
-                  <h3>Kontak Vaskya</h3>
-                  <a tabIndex={flipped ? 0 : -1} href={`mailto:${profile.email}`}>{profile.email}</a>
-                  <div className="identity-links">
-                    <button tabIndex={flipped ? 0 : -1} className="btn alt sm" onClick={copy}>Salin email</button>
-                    <a tabIndex={flipped ? 0 : -1} className="btn alt sm" href={profile.github} target="_blank" rel="noreferrer">GitHub</a>
-                    {profile.linkedin && <a tabIndex={flipped ? 0 : -1} className="btn alt sm" href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
-                    <a tabIndex={flipped ? 0 : -1} className="btn alt sm" href={`https://wa.me/${profile.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
+          <DigitalCard onCopy={copy} />
         </Reveal>
       </div>
       <AnimatePresence>
@@ -767,6 +564,7 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
       <a className="skip" href="#about">Lewati ke konten</a>
       <motion.div className="progress" style={{ scaleX }} />
       <div className="gridbg" aria-hidden />
+      <CursorFX />
       <header className="site-header">
         <nav className="nav" aria-label="Navigasi utama">
           {LINKS.map(([id, t]) => (
@@ -780,7 +578,7 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
       </header>
       <main>
         <Hero onProject={openProject} /><HeroFlow onProject={openProject} /><FeaturedTrail />
-        <FeaturedProjects onOpen={open} galleries={galleries} /><About /><Board onOpen={open} galleries={galleries} /><Skills />
+        <FeaturedProjects onOpen={open} galleries={galleries} /><About /><Board onOpen={open} galleries={galleries} /><Skills /><TechStack />
         <WorkRibbon thumbnails={ribbonThumbnails} onProject={openProject} />
         <Projects onOpen={open} galleries={galleries} /><Experience onOpen={open} /><Certs onOpen={open} />
         <section id="journal" className="book-sec">

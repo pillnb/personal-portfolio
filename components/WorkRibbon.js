@@ -1,144 +1,127 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { useReducedMotion } from "../lib/useReducedMotion";
 import { projects } from "../lib/data";
 
-const reel = ["bki", "sig", "dw", "kg", "fr", "kc", "fc", "db"].map((id) => projects.find((project) => project.id === id));
-const samples = {
-  bki: ["Portal pegawai", "Profil", "Pelatihan", "Surat Tugas"],
-  sig: ["Tata kelola data", "Evaluasi", "Pemetaan", "SOP BPMN"],
-  dw: ["Dashboard data", "Dataset publik", "ETL", "Power BI"],
-  kg: ["AI Graph Engineering", "Dataset", "Knowledge graph", "Jawaban"],
-  fr: ["Fridgeku", "Persediaan", "Bahan makanan", "Riset UX"],
-  kc: ["KinderCare", "Panduan", "Webinar", "Tips komunikasi"],
-  fc: ["Prakiraan suhu", "Time series", "ARIMA", "Tren"],
-  db: ["Database Design", "Pembelian", "Vendor", "Restock"],
-};
-const stickyTop = 76;
-const firstStop = 0.23;
-const lastStop = 0.77;
-const angleStep = 360 / reel.length;
+/* Pita proyek: kartu-kartu layar pertama tiap proyek dirangkai jadi satu pita yang meliuk 3D,
+   bergeser mengikuti scroll saat section menempel di layar. */
+const reel = ["bki", "sig", "dw", "kg", "fr", "kc", "fc", "db"].map((id) => projects.find((p) => p.id === id)).filter(Boolean);
+const N = reel.length;
+const STICKY_TOP = 76;
+const FIRST = 0.62, LAST = 0.38;          // posisi kartu pertama dan terakhir (pecahan lebar layar)
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const easeInv = (t) => (t < 0.5 ? Math.sqrt(Math.max(0, t) / 2) : 1 - Math.sqrt(Math.max(0, 1 - t) / 2));
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
-function RibbonArtwork({ project, src }) {
+function RibbonCard({ project, src, tabIndex, onOpen, onFocus }) {
   return (
-    <>
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : (
-        <span className="rb-mock" data-project={project.id} aria-hidden="true">
-          <span className="rb-window"><i /><i /><i /><span>{project.cat}</span></span>
-          <strong>{samples[project.id][0]}</strong>
-          <span className="rb-mock-content">
-            <span className="rb-mock-list">{samples[project.id].slice(1).map((label) => <span key={label}>{label}</span>)}</span>
-            <span className="rb-mock-chart"><i /><i /><i /><i /><i /></span>
-          </span>
-        </span>
-      )}
-      <span className="rb-card-copy">{project.title}</span>
-    </>
-  );
-}
-
-function RibbonCard({ project, src, onOpen, tabIndex }) {
-  return (
-    <button type="button" className="rb-btn" style={{ "--c": project.color }} onClick={onOpen}
-      aria-label={`Buka proyek ${project.title}`} tabIndex={tabIndex}>
-      <RibbonArtwork project={project} src={src} />
+    <button type="button" className="rb-btn" style={{ "--c": project.color }} onClick={onOpen} onFocus={onFocus}
+      tabIndex={tabIndex} aria-label={`Buka proyek ${project.title}`}>
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} />
+        : <span className="rb-fb" aria-hidden="true"><b>{project.title}</b></span>}
+      <span className="rb-tag"><i />{project.cat}</span>
+      <span className="rb-title">{project.title}</span>
     </button>
   );
 }
 
-export default function WorkRibbon({ thumbnails, onProject }) {
+export default function WorkRibbon({ thumbnails = {}, onProject }) {
   const reduce = useReducedMotion();
-  const section = useRef(null);
-  const stage = useRef(null);
-  const orbit = useRef(null);
+  const section = useRef(null), stage = useRef(null), cards = useRef([]), size = useRef({ W: 0, H: 0, cw: 0 });
   const [active, setActive] = useState(0);
-  const { scrollYProgress } = useScroll({ target: section, offset: [`start ${stickyTop}px`, "end end"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 25 });
-  const topX = useTransform(progress, [0, 0.43, 1], ["-95%", "0%", "0%"]);
-  const bottomX = useTransform(progress, [0, 0.43, 1], ["95%", "0%", "0%"]);
+  const { scrollYProgress } = useScroll({ target: section, offset: [`start ${STICKY_TOP}px`, "end end"] });
+  const p = useSpring(scrollYProgress, { stiffness: 110, damping: 26 });
+  const topX = useTransform(p, [0, 0.22], ["70vw", "0vw"]);
+  const botX = useTransform(p, [0, 0.22], ["-70vw", "0vw"]);
+  const capO = useTransform(p, [0.1, 0.26], [0, 1]);
 
-  const draw = (value) => {
-    if (!stage.current || !orbit.current) return;
-    const { clientWidth: width, clientHeight: height } = stage.current;
-    const position = (value - firstStop) / (lastStop - firstStop) * (reel.length - 1);
-    const index = Math.round(position);
-    setActive(Math.max(0, Math.min(reel.length - 1, index)));
-
-    const radius = Math.min(width * 0.33, height * 0.77, 420);
-    orbit.current.style.setProperty("--rb-radius", `${radius}px`);
-    orbit.current.style.setProperty("--rb-card-width", `${radius * Math.tan(Math.PI / reel.length) * 1.88}px`);
-    orbit.current.style.setProperty("--rb-spin", `${-position * angleStep}deg`);
-    orbit.current.style.setProperty("--rb-rise", `${(0.78 - value * 1.52) * height}px`);
-  };
-  useMotionValueEvent(progress, "change", draw);
+  const draw = useCallback((v) => {
+    const { W, H, cw } = size.current;
+    if (!W) return;
+    const pitch = cw * 1.04;
+    const first = W * FIRST, last = W * LAST - (N - 1) * pitch;
+    const x0 = first + (last - first) * ease(clamp01((v - 0.08) / 0.84));
+    let best = 0, bestD = Infinity;
+    cards.current.forEach((el, i) => {
+      if (!el) return;
+      const cx = x0 + i * pitch, rel = (cx - W / 2) / (W / 2), a = Math.abs(rel);
+      const ph = rel * 2.4 + v * Math.PI * 5, wave = Math.sin(ph);
+      el.style.transform = `translate3d(${cx - W / 2}px,${wave * Math.min(64, H * 0.11)}px,${Math.cos(ph) * 70}px) rotateZ(${-5 + rel * 7}deg) rotateX(${Math.cos(ph) * 5}deg) rotateY(${wave * 30}deg)`;
+      el.style.setProperty("--tw", `${wave * 30}deg`);
+      el.style.opacity = String(1 - clamp01((a - 0.7) / 0.35) * 0.9);
+      el.style.zIndex = String(Math.round(100 - a * 60));
+      el.style.pointerEvents = a < 1.05 ? "auto" : "none";
+      if (Math.abs(cx - W / 2) < bestD) { bestD = Math.abs(cx - W / 2); best = i; }
+    });
+    setActive((c) => (c === best ? c : best));
+  }, []);
+  useMotionValueEvent(p, "change", draw);
   useEffect(() => {
     if (reduce || !stage.current) return;
-    const resize = new ResizeObserver(() => draw(progress.get()));
-    resize.observe(stage.current);
-    draw(progress.get());
-    return () => resize.disconnect();
-  }, [progress, reduce]);
+    const measure = () => {
+      const s = stage.current, c = cards.current[0];
+      size.current = { W: s.clientWidth, H: s.clientHeight, cw: c ? c.offsetWidth : 280 };
+      draw(p.get());
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage.current); measure();
+    return () => ro.disconnect();
+  }, [reduce, p, draw]);
 
-  const jump = (index) => {
-    const element = section.current;
-    const top = window.scrollY + element.getBoundingClientRect().top - stickyTop;
-    const range = Math.max(0, element.offsetHeight - window.innerHeight + stickyTop);
-    const stop = firstStop + (lastStop - firstStop) * index / (reel.length - 1);
-    window.scrollTo({ top: top + range * stop, behavior: "smooth" });
+  const jump = (i) => {
+    const el = section.current, { W, cw } = size.current;
+    if (!el || !W) return;
+    const pitch = cw * 1.04, first = W * FIRST, last = W * LAST - (N - 1) * pitch;
+    const t = clamp01(((W / 2 - i * pitch) - first) / (last - first));
+    const v = 0.08 + 0.84 * easeInv(t);
+    const top = window.scrollY + el.getBoundingClientRect().top - STICKY_TOP;
+    window.scrollTo({ top: top + Math.max(0, el.offsetHeight - window.innerHeight + STICKY_TOP) * v, behavior: "smooth" });
   };
 
-  const cardFor = (project, tabIndex) => (
-    <RibbonCard project={project} src={thumbnails[project.id]}
-      onOpen={() => onProject(project.id)} tabIndex={tabIndex} />
-  );
-  const hasMockups = reel.some((project) => !thumbnails[project.id]);
-
-  return (
-    <section id="reel" className={reduce ? "rb-static" : "rb-sec"} ref={section} aria-labelledby="ribbon-title">
-      {reduce ? (
+  if (reduce) {
+    return (
+      <section id="reel" className="rb-static" aria-labelledby="ribbon-title">
         <div className="wrap">
           <h2 className="h2" id="ribbon-title">Proyek dalam gerak</h2>
-          <ul className="rb-grid">{reel.map((project) => <li key={project.id}>{cardFor(project)}</li>)}</ul>
-          {hasMockups && <p>Cuplikan tanpa screenshot ditampilkan sebagai ilustrasi.</p>}
-          <a href="#projects">Lihat semua proyek</a>
+          <ul className="rb-grid">
+            {reel.map((pr) => <li key={pr.id}><RibbonCard project={pr} src={thumbnails[pr.id]} onOpen={() => onProject(pr.id)} /></li>)}
+          </ul>
+          <a className="rb-link" href="#projects">Lihat semua proyek <span aria-hidden="true">→</span></a>
         </div>
-      ) : (
-        <div className="rb-panel">
-          <div className="wrap rb-layout">
-              <div className="rb-stage" ref={stage}>
-                <h2 id="ribbon-title" className="rb-heading">
-                  <motion.span style={{ x: topX }}>Proyek dalam</motion.span>{" "}
-                  <motion.span style={{ x: bottomX }}>gerak</motion.span>
-                </h2>
-                <div className="rb-camera">
-                <ul className="rb-list" ref={orbit}>
-                  {reel.map((project, index) => (
-                    <li key={project.id} className="rb-card" style={{ "--rb-angle": `${index * angleStep}deg` }}>
-                      {cardFor(project, index === active ? 0 : -1)}
-                      <span className="rb-btn rb-back" aria-hidden="true" style={{ "--c": project.color }}>
-                        <RibbonArtwork project={project} src={thumbnails[project.id]} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                </div>
-              </div>
-              <div className="rb-footer">
-                <p>Gulir untuk memutar pita. Ketuk kartu untuk membuka proyek.
-                  {hasMockups && <small>Cuplikan tanpa screenshot ditampilkan sebagai ilustrasi.</small>}
-                </p>
-                <div className="rb-controls" aria-label="Navigasi pita proyek">
-                  <button className="btn alt sm" type="button" disabled={active === 0} onClick={() => jump(active - 1)}>Sebelumnya</button>
-                  <span>{active + 1} / {reel.length}</span>
-                  <button className="btn alt sm" type="button" disabled={active === reel.length - 1} onClick={() => jump(active + 1)}>Berikutnya</button>
-                </div>
-                <a className="rb-skip" href="#projects">Lihat semua proyek</a>
-              </div>
+      </section>
+    );
+  }
+  return (
+    <section id="reel" className="rb-sec" ref={section} aria-labelledby="ribbon-title">
+      <div className="rb-panel">
+        <div className="rb-clip" ref={stage}>
+          <h2 id="ribbon-title" className="rb-words" aria-label="Proyek dalam gerak">
+            <motion.span className="rb-word out" style={{ x: topX }} aria-hidden="true">Proyek dalam</motion.span>
+            <motion.span className="rb-word" style={{ x: botX }} aria-hidden="true">gerak</motion.span>
+          </h2>
+          <motion.p className="rb-cap" style={{ opacity: capO }}>Layar pertama dari tiap proyek, dirangkai jadi satu pita yang bergerak mengikuti gulir halamanmu.</motion.p>
+          <div className="rb-persp">
+            <ul className="rb-list">
+              {reel.map((pr, i) => (
+                <li key={pr.id} className="rb-card" ref={(el) => { cards.current[i] = el; }}>
+                  <RibbonCard project={pr} src={thumbnails[pr.id]} tabIndex={i === active ? 0 : -1}
+                    onOpen={() => onProject(pr.id)} onFocus={() => { if (i !== active) jump(i); }} />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
-      )}
+        <div className="rb-foot">
+          <p className="rb-note">Gulir untuk menggeser pita. Ketuk kartu untuk membuka proyek.</p>
+          <div className="rb-ctrl" role="group" aria-label="Navigasi pita proyek">
+            <button type="button" className="btn alt sm" disabled={active === 0} onClick={() => jump(active - 1)}>Sebelumnya</button>
+            <span aria-live="polite">{active + 1} / {N}</span>
+            <button type="button" className="btn alt sm" disabled={active === N - 1} onClick={() => jump(active + 1)}>Berikutnya</button>
+          </div>
+          <a className="rb-link" href="#projects">Lihat semua proyek <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
     </section>
   );
 }
