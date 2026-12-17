@@ -274,26 +274,26 @@ export default function StackPlayground({ tools: toolList }) {
       {reduce || fallback ? (
         <ul className="pg-static">{tools.map((t) => <li key={t.id} style={{ "--c": t.color }}><b><StackIcon name={t.name} /></b>{t.name}</li>)}</ul>
       ) : (
-        <div className="pg-stage" ref={stageRef} data-zero-g={zeroG} role="group" aria-label="Mainan: alat-alat yang kupakai, bisa dilempar dan diledakkan">
+        <div className="pg-stage" ref={stageRef} data-zero-g={zeroG} role="group" aria-label="Interactive technology stack: drag, throw, and burst the tools">
           {tools.map((t, i) => (
             <button key={t.id} type="button" className={`pg-box ${i % 2 ? "is-outline" : "is-solid"}${t.hex === "#fbbc05" ? " is-y" : ""}`} data-id={t.id} data-state="idle" tabIndex={-1}
               ref={(el) => { if (el) els.current[t.id] = el; }}
-              aria-label={`${t.name}. Seret untuk melempar, ketuk dua kali untuk meledakkan. Tekan Enter untuk melompat, Shift dan Enter untuk meledakkan.`}
+              aria-label={`${t.name}. Drag to throw or double-click to burst. Press Enter to launch or Shift+Enter to burst.`}
               style={{ "--c": t.color }}><StackIcon name={t.name} /></button>
           ))}
           <canvas className="pg-fx" ref={canvasRef} aria-hidden="true" />
           <div className="pg-label" ref={labelRef} aria-hidden="true" />
-          <p className="pg-hint" aria-hidden="true">Seret &amp; lempar. Ketuk dua kali untuk meledakkan.</p>
+          <p className="pg-hint" aria-hidden="true">Drag &amp; throw. Double-click to burst.</p>
         </div>
       )}
       {!reduce && !fallback && (
         <div className="pg-bar">
-          <span role="status">{counts.live} alat di arena{counts.reserve > 0 ? `, ${counts.reserve} menunggu` : ""}{counts.blasted ? `, ${counts.blasted} diledakkan` : ""}{zeroG ? " · Gravitasi nol" : ""}</span>
-          <div className="pg-actions" role="group" aria-label="Kontrol arena">
+          <span role="status">{counts.live} tools in play{counts.reserve > 0 ? `, ${counts.reserve} waiting` : ""}{counts.blasted ? `, ${counts.blasted} launched` : ""}{zeroG ? " · Zero gravity" : ""}</span>
+          <div className="pg-actions" role="group" aria-label="Technology stack controls">
             <button type="button" className="btn alt sm" disabled={!counts.live} onClick={() => arenaActions.current?.shake()}>Shake</button>
             <button type="button" className="btn alt sm" disabled={!counts.live} aria-pressed={zeroG}
               onClick={() => setZeroG(arenaActions.current?.toggleGravity() ?? false)}>Zero G</button>
-            <button type="button" className="btn alt sm" onClick={reset}>Kembalikan semua</button>
+            <button type="button" className="btn alt sm" onClick={reset}>Reset</button>
           </div>
         </div>
       )}

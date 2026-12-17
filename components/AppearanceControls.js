@@ -66,8 +66,8 @@ export default function AppearanceControls() {
   };
 
   return (
-      <button className="appearance-button" type="button" aria-label="Mode gelap" aria-pressed={dark}
-        title={dark ? "Ganti ke mode terang" : "Ganti ke mode gelap"} onClick={toggleTheme}>
+      <button className="appearance-button" type="button" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={dark}
+        title={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>
         <svg className="appearance-moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M20.4 15.2A8.8 8.8 0 0 1 8.8 3.6 8.8 8.8 0 1 0 20.4 15.2Z" />
         </svg>

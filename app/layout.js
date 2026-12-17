@@ -9,13 +9,13 @@ const sans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variab
 const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-hand" });
 
 export const metadata = {
-  title: "Vaskya Nabila Putri | Data, System & Business Analyst",
-  description: "Portfolio Vaskya Nabila Putri: data analytics, system analysis, dan product research.",
+  title: "Vaskya Nabila Putri | Data Analyst",
+  description: "Portfolio of Vaskya Nabila Putri, featuring winning tender price prediction, retail stock allocation with Google Apps Script and Power BI dashboards.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="id" className={`${display.variable} ${sans.variable} ${hand.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${hand.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: appearanceScript }} /></head>
       <body>{children}</body>
     </html>

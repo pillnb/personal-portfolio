@@ -11,7 +11,7 @@ import {
   useTransform, useInView, animate,
 } from "framer-motion";
 import { useReducedMotion } from "../lib/useReducedMotion";
-import { profile, stats, stickers, skills, techStack, projects, featuredCases, jobs, certs } from "../lib/data";
+import { profile, stats, stickers, skills, techStack, projects, caseStudies, featuredCases, jobs, certs } from "../lib/data";
 import JournalBook from "./JournalBook";
 
 const DEV = process.env.NODE_ENV !== "production";
@@ -71,7 +71,7 @@ function Counter({ to, suffix = "" }) {
     return () => c.stop();
   }, [inView, reduced, to]);
   const value = reduced ? to : n;
-  return <span ref={ref}>{to === 2030 ? value : value.toLocaleString("en-US")}{suffix}</span>;
+  return <span ref={ref}>{value.toLocaleString("en-US")}{suffix}</span>;
 }
 
 function Tilt({ children, className, style, onClick, label }) {
@@ -94,10 +94,10 @@ function Tilt({ children, className, style, onClick, label }) {
   );
 }
 
-/* Gambar dengan fallback: dev = kotak penanda lokasi file, production = disembunyikan */
+/* In development, show a placeholder when an image is unavailable; hide it in production. */
 function Img({ src, alt = "", onFail }) {
   const [bad, setBad] = useState(false);
-  if (bad) return DEV ? <div className="ph"><b>Gambar belum ada</b><span>public{src}</span></div> : null;
+  if (bad) return DEV ? <div className="ph"><b>Image not found</b><span>public{src}</span></div> : null;
   return <img src={src} alt={alt} loading="lazy" decoding="async" draggable={false}
     onError={() => { setBad(true); onFail && onFail(src); }} />;
 }
@@ -109,12 +109,12 @@ function Cover({ src, title, color, count }) {
       {src && !bad
         ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} />
         : <div className="fb"><span>{title[0]}</span>{DEV && src && <small>public{src}</small>}</div>}
-      {count > 1 && <em className="badge">{count} foto</em>}
+      {count > 1 && <em className="badge">{count} photos</em>}
     </div>
   );
 }
 
-/* ---------- modal galeri (dipakai proyek, pengalaman, sertifikat) ---------- */
+/* ---------- gallery modal for projects, experience, and certifications ---------- */
 function Modal({ item, start = 0, onClose }) {
   const [i, setI] = useState(start);
   const [failed, setFailed] = useState({});
@@ -141,7 +141,7 @@ function Modal({ item, start = 0, onClose }) {
         onClick={(e) => e.stopPropagation()}
         initial={{ scale: 0.88, y: 40, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.92, opacity: 0 }}
         transition={{ type: "spring", stiffness: 280, damping: 24 }}>
-        <button className="x" onClick={onClose} aria-label="Tutup" autoFocus>✕</button>
+        <button className="x" onClick={onClose} aria-label="Close" autoFocus>✕</button>
         {all.length > 0 && (
           <>
             <div className="viewer">
@@ -149,14 +149,14 @@ function Modal({ item, start = 0, onClose }) {
                 <AnimatePresence mode="wait">
                   <motion.div key={list[cur]} style={{ position: "absolute", inset: 0 }}
                     initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.25 }}>
-                    <Img src={list[cur]} alt={`${item.title}, gambar ${cur + 1}`} onFail={fail} />
+                    <Img src={list[cur]} alt={`${item.title}, image ${cur + 1}`} onFail={fail} />
                   </motion.div>
                 </AnimatePresence>
               ) : <div className="fb">{item.title[0]}</div>}
               {n > 1 && (
                 <>
-                  <button className="navb prev" onClick={() => setI((cur - 1 + n) % n)} aria-label="Gambar sebelumnya">‹</button>
-                  <button className="navb next" onClick={() => setI((cur + 1) % n)} aria-label="Gambar berikutnya">›</button>
+                  <button className="navb prev" onClick={() => setI((cur - 1 + n) % n)} aria-label="Previous image">‹</button>
+                  <button className="navb next" onClick={() => setI((cur + 1) % n)} aria-label="Next image">›</button>
                   <span className="count">{cur + 1} / {n}</span>
                 </>
               )}
@@ -164,7 +164,7 @@ function Modal({ item, start = 0, onClose }) {
             {n > 1 && (
               <div className="strip">
                 {list.map((s, k) => (
-                  <button key={s} className={k === cur ? "on" : ""} onClick={() => setI(k)} aria-label={`Lihat gambar ${k + 1}`}>
+                  <button key={s} className={k === cur ? "on" : ""} onClick={() => setI(k)} aria-label={`View image ${k + 1}`}>
                     <Img src={s} onFail={fail} />
                   </button>
                 ))}
@@ -201,7 +201,7 @@ function FeaturedTrail() {
       <span className="featured-trail-line" aria-hidden="true">
         <motion.span style={{ scaleY: reduceMotion ? 1 : scrollYProgress }} />
       </span>
-      <a href="#featured-bki">Mulai dari studi kasus BKI</a>
+      <a href="#featured-ta">Explore the tender pricing study</a>
     </div>
   );
 }
@@ -211,7 +211,7 @@ function About() {
     <section id="about">
       <div className="wrap about">
         <Reveal>
-          <GDots /><h2 className="h2">Tentang aku</h2>
+          <GDots /><h2 className="h2">About</h2>
           <p style={{ marginTop: 20 }}>{profile.about}</p>
         </Reveal>
         <div className="stats">
@@ -229,7 +229,7 @@ function About() {
   );
 }
 
-/* ---------- stiker interaktif untuk berkenalan ---------- */
+/* ---------- interactive introduction cards ---------- */
 function Board({ onOpen, galleries }) {
   const pad = useRef(null);
   const [active, setActive] = useState(null);
@@ -239,13 +239,13 @@ function Board({ onOpen, galleries }) {
   return (
     <section id="kenalan">
       <div className="wrap">
-        <Head title="Kenalan dulu" sub="Seret stiker ke mana saja, lalu ketuk untuk membaca ceritanya. Tiap stiker adalah satu hal tentang aku." />
+        <Head title="Professional Highlights" sub="Select a card to explore selected experience, achievements, and areas of expertise." />
         <Reveal>
           <div className="board">
             <div className="pad" ref={pad} key={round}>
               {stickers.map((s, k) => (
                 <motion.div key={s.id} className={`sticker${active === s.id ? " on" : ""}`} role="button" tabIndex={0}
-                  aria-pressed={active === s.id} aria-label={`${s.label}. Ketuk untuk detail`}
+                  aria-pressed={active === s.id} aria-label={`${s.label}. Select to view details`}
                   drag dragConstraints={pad} dragMomentum={false} dragElastic={0.12}
                   style={{
                     left: `min(${s.x}%, calc(100% - 215px))`, top: `${s.y}%`, rotate: s.rot, "--c": `var(--${s.c})`,
@@ -270,14 +270,14 @@ function Board({ onOpen, galleries }) {
                       <b>{cur.label}</b><p>{cur.detail}</p>
                       {cur.id === "nodes" && (
                         <button className="btn alt sm sticker-project" onClick={() => onOpen(projectDetail(nodesProject, undefined, galleries))}>
-                          Lihat AI Graph Engineering
+                          View AI Graph Engineering
                         </button>
                       )}
                     </div>
                   </>
-                ) : <p style={{ margin: 0, color: "var(--soft)" }}>Belum ada stiker yang dipilih. Coba ketuk salah satu.</p>}
+                ) : <p style={{ margin: 0, color: "var(--soft)" }}>No card selected. Select one to view details.</p>}
               </div>
-              <button className="btn alt sm" onClick={() => { setRound((r) => r + 1); setActive(null); }}>Susun ulang</button>
+              <button className="btn alt sm" onClick={() => { setRound((r) => r + 1); setActive(null); }}>Reset layout</button>
             </div>
           </div>
         </Reveal>
@@ -287,7 +287,7 @@ function Board({ onOpen, galleries }) {
 }
 
 function Marquee2({ items }) {
-  const outline = ["Terbuka untuk peluang", "Business Analyst", "System Analyst", "Data Analyst", "Siap berkolaborasi"];
+  const stickers = ["Open to opportunities", "Data Analyst", "Predictive Analytics", "Data Visualization", "Available to collaborate"];
   const row = (arr, cls) => (
     <div className={`mq2-row ${cls}`}>
       <div className="mq2-track">
@@ -295,14 +295,14 @@ function Marquee2({ items }) {
       </div>
     </div>
   );
-  return <div className="mq2" aria-hidden="true"><div className="mq2-in">{row(outline, "out")}{row(items, "rev")}</div></div>;
+  return <div className="mq2" aria-hidden="true"><div className="mq2-in">{row(stickers, "stickers")}{row(items, "rev")}</div></div>;
 }
 
 function TechStack() {
   return (
     <section id="stack">
       <div className="wrap">
-        <Head title="Tech stack" sub="Alat yang kupakai untuk data, sistem, dan produk. Seret untuk melempar, ketuk dua kali untuk meledakkan." />
+        <Head title="Technology Stack" sub="Tools used across data, systems, and product development. Drag a tile to throw it; double-click to burst it." />
         <Reveal><StackPlayground tools={techStack} /></Reveal>
       </div>
     </section>
@@ -314,7 +314,7 @@ function Skills() {
   return (
     <section id="skills">
       <div className="wrap">
-        <Head title="Skill & keahlian" sub="Dikelompokkan berdasarkan cara aku memakainya." />
+        <Head title="Core Skills" sub="Grouped by area of application." />
         {skills.map((g) => (
           <div key={g.group}>
             <div className="group-title">{g.group}</div>
@@ -343,7 +343,7 @@ function FlowDiagram({ steps, contribution, decorative = false }) {
       {steps.map((step, index) => (
         <Step key={step} className="case-step">
           <span className="case-node" aria-hidden="true" />
-          <span>{step}{index === contribution && <strong>Kontribusiku</strong>}</span>
+          <span>{step}{index === contribution && <strong>My contribution</strong>}</span>
         </Step>
       ))}
     </List>
@@ -355,16 +355,17 @@ function CaseStudy({ study }) {
   return (
     <>
       <dl className="case-summary">
-        <div><dt>Masalah</dt><dd>{study.problem}</dd></div>
-        <div><dt>Peranku</dt><dd>{study.role}</dd></div>
-        <div><dt>Hasil</dt><dd>{study.result}</dd></div>
+        <div><dt>Challenge</dt><dd>{study.problem}</dd></div>
+        <div><dt>Contribution</dt><dd>{study.role}</dd></div>
+        <div><dt>Outcome</dt><dd>{study.result}</dd></div>
       </dl>
+      {study.takeaway && <p>{study.takeaway}</p>}
       {study.flow ? (
         <div className="case-panel">
-          <h4>Alur kerja BKI</h4>
-          <div className="case-toggle" role="group" aria-label="Pilih versi alur kerja">
-            <button type="button" aria-pressed={!showAfter} onClick={() => setShowAfter(false)}>Sebelum</button>
-            <button type="button" aria-pressed={showAfter} onClick={() => setShowAfter(true)}>Sesudah</button>
+          <h4>PT BKI workflow</h4>
+          <div className="case-toggle" role="group" aria-label="Select workflow version">
+            <button type="button" aria-pressed={!showAfter} onClick={() => setShowAfter(false)}>Before</button>
+            <button type="button" aria-pressed={showAfter} onClick={() => setShowAfter(true)}>After</button>
           </div>
           <div aria-live="polite">
             <FlowDiagram steps={showAfter ? study.flow.after : study.flow.before}
@@ -373,7 +374,7 @@ function CaseStudy({ study }) {
         </div>
       ) : (
         <div className="case-panel">
-          <h4>Proses analisis</h4>
+          <h4>Analysis process</h4>
           <FlowDiagram steps={study.steps} />
         </div>
       )}
@@ -387,7 +388,7 @@ function FeaturedProjects({ onOpen, galleries }) {
       <div className="wrap">
         <Reveal>
           <div className="featured-heading">
-            <h2 className="h2">Proyek unggulan</h2><Sparkle c="var(--y)" s={34} />
+            <h2 className="h2">Data Analytics Case Studies</h2><Sparkle c="var(--y)" s={34} />
           </div>
           <div className="featured-grid">
             {featuredCases.map((study) => {
@@ -398,8 +399,8 @@ function FeaturedProjects({ onOpen, galleries }) {
                   <p>{study.result}</p>
                   <FlowDiagram steps={study.flow?.after || study.steps} />
                   <button type="button" className="btn alt sm" id={`featured-${study.id}`}
-                    aria-label={`Lihat studi kasus ${project.title}`}
-                    onClick={() => onOpen(projectDetail(project, study, galleries))}>Lihat studi kasus</button>
+                            aria-label={`View case study: ${project.title}`}
+                            onClick={() => onOpen(projectDetail(project, study, galleries))}>View case study</button>
                 </article>
               );
             })}
@@ -411,14 +412,14 @@ function FeaturedProjects({ onOpen, galleries }) {
 }
 
 function Projects({ onOpen, galleries }) {
-  const [cat, setCat] = useState("Semua");
-  const cats = ["Semua", "Data", "System", "Product"];
-  const list = projects.filter((p) => cat === "Semua" || p.cat === cat);
+  const [cat, setCat] = useState("All");
+  const cats = ["All", "Data", "System", "Product"];
+  const list = projects.filter((p) => cat === "All" || p.cat === cat);
   return (
     <section id="projects">
       <div className="wrap">
-        <Head title="Proyek" sub="Dari dashboard data sampai aplikasi yang sudah jalan. Klik kartu untuk melihat galeri dan detailnya." />
-        <div className="tabs glass" role="tablist" aria-label="Filter kategori proyek">
+        <Head title="Projects" sub="From data dashboards to deployed applications. Select a project card to view its gallery and details." />
+        <div className="tabs glass" role="tablist" aria-label="Filter projects by category">
           {cats.map((c) => (
             <button key={c} role="tab" aria-selected={cat === c} className="tab" onClick={() => setCat(c)}>
               {cat === c && <motion.div layoutId="pill" className="pill" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
@@ -429,13 +430,13 @@ function Projects({ onOpen, galleries }) {
         <motion.div layout className="grid">
           <AnimatePresence mode="popLayout">
             {list.map((p) => {
-              const study = featuredCases.find(({ id }) => id === p.id);
+              const study = caseStudies.find(({ id }) => id === p.id);
               return (
                 <motion.div key={p.id} layout initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.88 }} transition={{ type: "spring", stiffness: 260, damping: 24 }}>
-                  <Tilt className="card glass" label={`Buka detail ${p.title}`}
+                  <Tilt className="card glass" label={`View details: ${p.title}`}
                     onClick={() => onOpen(projectDetail(p, study, galleries))}>
-                    {study ? <span className="case-cover" style={{ "--c": p.color }}>
+                    {study && (study.flow || study.id === "dw" || study.id === "sig") ? <span className="case-cover" style={{ "--c": p.color }}>
                       <FlowDiagram steps={study.flow?.after || study.steps} decorative />
                     </span> : (
                       <Cover src={(galleries[p.id] ?? p.images)[0]} title={p.title} color={p.color}
@@ -457,12 +458,12 @@ function Projects({ onOpen, galleries }) {
   );
 }
 
-function Experience({ onOpen }) {
-  const toItem = (j) => ({ title: j.role, tag: "Pengalaman", sub: [j.org, j.period].filter(Boolean).join(", "), color: j.color, bullets: j.bullets, tools: j.tools, images: j.images });
+function Experience({ onOpen, onProject }) {
+  const toItem = (j) => ({ title: j.role, tag: "Experience", sub: [j.org, j.period].filter(Boolean).join(", "), color: j.color, bullets: j.bullets, tools: j.tools, images: j.images });
   return (
     <section id="experience">
       <div className="wrap">
-        <Head title="Pengalaman" sub="Klik gambar untuk melihat galeri kegiatannya." />
+        <Head title="Experience" sub="Explore my roles, responsibilities and project work." />
         <div className="tl">
           <motion.div className="tl-line" initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true }} transition={{ duration: 1.3, ease: "easeInOut" }} />
           {jobs.map((j, k) => (
@@ -473,11 +474,13 @@ function Experience({ onOpen }) {
               <ul>{j.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
               <div className="thumbs">
                 {j.images.slice(0, 4).map((s, n) => (
-                  <button key={s} className="th" aria-label={`Lihat gambar ${n + 1} dari ${j.role}`} onClick={() => onOpen(toItem(j), n)}>
+                  <button key={s} className="th" aria-label={`View image ${n + 1} for ${j.role}`} onClick={() => onOpen(toItem(j), n)}>
                     <Img src={s} />
                   </button>
                 ))}
-                <button className="btn alt sm" onClick={() => onOpen(toItem(j), 0)}>Lihat detail & galeri</button>
+                {j.id === "midi"
+                  ? <button className="btn alt sm" onClick={() => onProject(j.id)}>View dashboard case study</button>
+                  : <button className="btn alt sm" onClick={() => onOpen(toItem(j), 0)}>View details & gallery</button>}
               </div>
             </motion.article>
           ))}
@@ -491,11 +494,11 @@ function Certs({ onOpen }) {
   return (
     <section id="certs">
       <div className="wrap">
-        <Head title="Sertifikasi" sub="Data, cloud, dan enterprise system." />
+        <Head title="Certifications" sub="Data, cloud, and enterprise systems." />
         <div className="certs">
           {certs.map((c, k) => (
-            <motion.button key={c.id} className="cert glass" style={{ "--c": c.c }} aria-label={`Lihat sertifikat ${c.t}`}
-              onClick={() => onOpen({ title: c.t, tag: "Sertifikasi", sub: c.s, color: c.c, images: [c.img] })}
+            <motion.button key={c.id} className="cert glass" style={{ "--c": c.c }} aria-label={`View certificate: ${c.t}`}
+              onClick={() => onOpen({ title: c.t, tag: "Certification", sub: c.s, color: c.c, images: [c.img] })}
               initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
               transition={{ duration: 0.45, delay: (k % 3) * 0.07 }} whileHover={{ y: -5 }}>
               <Cover src={c.img} title={c.t} color={c.c} />
@@ -520,19 +523,22 @@ function Contact() {
       <div className="wrap">
         <Reveal>
           <GDots />
-          <h2 className="big">Punya proyek atau lowongan untukku?</h2>
+          <h2 className="big">Have a project or opportunity in mind?</h2>
           <DigitalCard onCopy={copy} />
         </Reveal>
       </div>
       <AnimatePresence>
-        {toast && <motion.div className="toast" role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }}>Email tersalin</motion.div>}
+        {toast && <motion.div className="toast" role="status" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }}>Email copied</motion.div>}
       </AnimatePresence>
     </section>
   );
 }
 
 /* ---------- page ---------- */
-const LINKS = [["about", "Tentang"], ["kenalan", "Kenalan"], ["skills", "Skill"], ["projects", "Proyek"], ["experience", "Pengalaman"], ["journal", "Journal"], ["contact", "Kontak"]];
+const LINKS = [
+  ["about", "About"], ["skills", "Skills"], ["experience", "Experience"],
+  ["projects", "Projects"], ["kenalan", "Highlights"], ["journal", "My Journal"], ["contact", "Contact"],
+];
 
 export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbnails = {} }) {
   const { scrollYProgress } = useScroll();
@@ -553,7 +559,7 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
   const close = () => setModal(null);
   const openProject = (id) => {
     const p = projects.find((x) => x.id === id);
-    if (p) open(projectDetail(p, featuredCases.find((c) => c.id === id), {
+    if (p) open(projectDetail(p, caseStudies.find((c) => c.id === id), {
       ...galleries,
       [id]: journalPhotos[`project:${id}`] ?? galleries[id],
     }));
@@ -561,7 +567,7 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
 
   return (
     <MotionConfig reducedMotion="user">
-      <a className="skip" href="#about">Lewati ke konten</a>
+      <a className="skip" href="#about">Skip to content</a>
       <motion.div className="progress" style={{ scaleX }} />
       <div className="gridbg" aria-hidden />
       <CursorFX />
@@ -577,13 +583,21 @@ export default function Portfolio({ galleries, journalPhotos = {}, ribbonThumbna
         <AppearanceControls />
       </header>
       <main>
-        <Hero onProject={openProject} /><HeroFlow onProject={openProject} /><FeaturedTrail />
-        <FeaturedProjects onOpen={open} galleries={galleries} /><About /><Board onOpen={open} galleries={galleries} /><Skills /><TechStack />
+        <Hero onProject={openProject} />
+        <About />
+        <Skills />
+        <Experience onOpen={open} onProject={openProject} />
         <WorkRibbon thumbnails={ribbonThumbnails} onProject={openProject} />
-        <Projects onOpen={open} galleries={galleries} /><Experience onOpen={open} /><Certs onOpen={open} />
+        <Projects onOpen={open} galleries={galleries} />
+        <Certs onOpen={open} />
+        <HeroFlow onProject={openProject} />
+        <FeaturedTrail />
+        <FeaturedProjects onOpen={open} galleries={galleries} />
+        <Board onOpen={open} galleries={galleries} />
+        <TechStack />
         <section id="journal" className="book-sec">
           <div className="wrap">
-            <Head title="My Story" sub="Jurnal tentang pengalaman dan proyek yang membentuk caraku bekerja. Bukunya terbuka sendiri saat kamu sampai di sini, tinggal dibalik halamannya." />
+            <Head title="My Journal" sub="A closer look at the experiences and projects that shaped my approach. Browse the pages to explore the details." />
             <JournalBook photos={journalPhotos} onOpen={open} onProject={openProject} />
           </div>
         </section>

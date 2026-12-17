@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Promotional stock allocation</title>
+  <desc id="desc">Process diagram for the Google Apps Script dashboard at PT Midi. Apply rules, calculate extra stock and review branch allocations.</desc>
+  <rect width="960" height="540" fill="#e4f6ee"/>
+  <g font-family="Arial,sans-serif" fill="#113f36">
+    <circle cx="65" cy="61" r="10" fill="#139260"/>
+    <text x="88" y="69" font-size="22" letter-spacing="2">PT MIDI  /  RETAIL ANALYTICS</text>
+    <text x="52" y="145" font-size="52" font-weight="bold">Promotional stock allocation</text>
+    <text x="54" y="189" font-size="26">Dashboard workflow · Google Apps Script</text>
+    <g fill="#fff">
+      <rect x="52" y="235" width="260" height="250" rx="28"/>
+      <rect x="350" y="235" width="260" height="250" rx="28"/>
+      <rect x="648" y="235" width="260" height="250" rx="28" fill="#115848"/>
+    </g>
+    <g stroke="#148658" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M145 281h74v67h-74zM162 302h38m-38 23h24M450 350v-26m30 26v-48m30 48v-70"/>
+      <path d="M324 350l10 10-10 10m298-20 10 10-10 10"/>
+      <path d="M742 315l26 26 48-54" stroke="#93ebbe"/>
+    </g>
+    <g text-anchor="middle" font-size="29" font-weight="bold">
+      <text x="182" y="406">Apply<tspan x="182" dy="36">promo rules</tspan></text>
+      <text x="480" y="406">Calculate<tspan x="480" dy="36">extra stock</tspan></text>
+      <text x="778" y="406" fill="#fff">Review<tspan x="778" dy="36">by branch</tspan></text>
+    </g>
+  </g>
+</svg>

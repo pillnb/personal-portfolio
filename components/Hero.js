@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useScroll, useSpring, useTransform } from "framer-motion";
 import { useReducedMotion } from "../lib/useReducedMotion";
+import StackIcon from "./StackIcon";
 import { profile } from "../lib/data";
 
-/* Posisi 6 label alat di sekeliling foto: 3 di kiri, 3 di kanan (tidak menutupi wajah). */
+/* Six technology labels around the photo: three on each side, clear of the face. */
 const CHIPS = [
   { depth: 1, dir: [-1, -0.8], c: "--b" },
   { depth: 1.35, dir: [1, -0.8], c: "--r" },
@@ -21,7 +22,7 @@ function HeroChip({ name, cfg, cursorX, cursorY, scroll, motionOn }) {
   return (
     <motion.span className="hv-chip" aria-hidden="true"
       style={{ "--c": `var(${cfg.c})`, x: motionOn ? x : 0, y: motionOn ? y : 0, opacity: motionOn ? o : 1 }}>
-      <span><i />{name}</span>
+      <span><StackIcon name={name} />{name}</span>
     </motion.span>
   );
 }
@@ -62,7 +63,6 @@ function HeroStage({ cursorX, cursorY, scroll, tilt, motionOn }) {
   );
 }
 
-/* Mengetik, menahan, menghapus, lalu role berikutnya. Berhenti saat hero di luar layar atau tab tidak aktif. */
 function TypingRoles({ active, reduced }) {
   const roles = profile.roles;
   const [frame, setFrame] = useState({ index: 0, count: roles[0].length, phase: "hold" });
@@ -74,7 +74,7 @@ function TypingRoles({ active, reduced }) {
     const schedule = () => {
       clearTimeout(timer);
       if (document.hidden) return;
-      const delay = { type: 76, hold: 1700, erase: 46, gap: 230 }[frame.phase];
+      const delay = { type: 76, hold: frame.index === 0 ? 3500 : 1700, erase: 46, gap: 230 }[frame.phase];
       timer = setTimeout(() => {
         setFrame((c) => {
           switch (c.phase) {
@@ -94,7 +94,8 @@ function TypingRoles({ active, reduced }) {
   return (
     <p className={`hero-roles${active ? "" : " is-paused"}`}>
       <span className="hero-roles-static">{roles.join(", ")}</span>
-      <span className="hero-roles-motion" aria-hidden="true">
+      <span className="hero-roles-motion" data-role={frame.index} aria-hidden="true">
+        <span className="hero-bars"><b /><b /><b /><b /></span>
         <span className="hero-role-text">{role.slice(0, frame.count)}<i /></span>
       </span>
     </p>
@@ -137,44 +138,59 @@ export default function Hero({ onProject }) {
       onPointerLeave={() => { cursorX.set(0); cursorY.set(0); }}>
       <div className="wrap hero-grid">
         <motion.div className="hero-intro" style={{ y: motionOn ? textY : 0, opacity: motionOn ? textOpacity : 1 }}>
-          <p className="field-kicker">Catatan dari meja analis <span aria-hidden="true">✳</span></p>
-          <h1 className="hero-name"><span className="field-hello">Halo, aku</span> <span className="field-name">{profile.name}</span></h1>
+
+          <div className="hero-greeting">
+            <span className="field-hello">Hello, I&apos;m<span aria-hidden="true" className="hello-stars">&#10022;<small>&#10022;</small></span></span>
+            <span className="hero-available">
+              Open to Work
+              <svg aria-hidden="true" viewBox="0 0 100 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 14C26 44 62 3 41 5S60 46 94 29m-14-6 15 6-8 14" />
+              </svg>
+            </span>
+          </div>
+          <h1 className="hero-name">{profile.name}</h1>
           <TypingRoles active={active} reduced={reduced} />
-          <p className="hero-goal"><i aria-hidden="true" />{profile.goal}</p>
+          <p className="hero-goal">{profile.goal}</p>
           <div className="hero-cta">
-            <a className="btn" href="#unggulan">Lihat proyek unggulan</a>
-            <a className="btn alt" href="#contact">Hubungi aku</a>
-            {cv && <a className="btn alt" href={cv} download>Unduh CV</a>}
+            <a className="hero-project-link" href="#unggulan">
+              View data projects
+              <span aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 5l14 14M6 19h13V6" />
+                </svg>
+              </span>
+            </a>
+            <a className="btn alt" href="#contact">Contact me</a>
+            {cv && <a className="btn alt" href={cv} download>Download CV</a>}
           </div>
         </motion.div>
         <motion.div className="hero-portrait"
           style={{ y: motionOn ? portraitY : 0, scale: motionOn ? portraitScale : 1, rotate: motionOn ? portraitRoll : 0 }}>
           <HeroStage cursorX={cursorX} cursorY={cursorY} scroll={scroll} tilt={tilt} motionOn={motionOn} />
-          <button className="field-note" type="button" onClick={() => onProject("sig")}>
-            <span className="field-note-label">Dari catatanku</span><strong>7 SOP BPMN</strong><span>Bappeda Jatim</span>
+          <button className="field-note" type="button" onClick={() => onProject("ta")}>
+            <span className="field-note-label">My thesis</span><strong>2,622 records</strong><span>PT BKI tenders</span>
           </button>
-          <a className="field-journal" href="#journal"><span aria-hidden="true">✦</span> Buka jurnal proyekku</a>
+          <a className="field-journal" href="#journal"><span aria-hidden="true">✦</span> Explore My Journal</a>
         </motion.div>
       </div>
     </section>
   );
 }
 
-/* Tiga bukti: Data, Proses, Sistem (di bawah hero, muncul bertahap saat di-scroll). */
 const flow = [
-  { label: "Data", color: "var(--b)", project: "sig", big: "37.000+",
-    text: "dataset tabular dan 300 dataset geospasial dievaluasi untuk menemukan celah kualitas data.", tools: "SQL, Python, Power BI" },
-  { label: "Proses", color: "var(--r)", project: "sig", big: "7 SOP",
-    text: "alur kerja pengelolaan data distandarkan menjadi SOP berbasis BPMN.", tools: "BPMN, SWOT, Ward & Peppard" },
-  { label: "Sistem", color: "var(--g)", project: "bki", big: "Excel → Web",
-    text: "pengelolaan pegawai di PT BKI dipindahkan ke satu aplikasi web terpusat.", tools: "Next.js, PostgreSQL, Prisma" },
+  { label: "Tender pricing", color: "var(--b)", project: "ta", big: "3 models",
+    text: "I tested whether regression models could improve on BKI's own estimate of the winning bid.", tools: "SVR, Random Forest, Linear Regression" },
+  { label: "Retail analytics", color: "var(--g)", project: "midi", big: "PT Midi",
+    text: "I automate promotional stock calculations and build tools for reviewing allocations by branch.", tools: "Google Apps Script" },
+  { label: "Visualization", color: "var(--r)", project: "dw", big: "Power BI",
+    text: "I transformed raw Excel files into structured tables for an interactive dashboard.", tools: "Excel, Pentaho, DBeaver" },
 ];
 
 export function HeroFlow({ onProject }) {
   const reduced = useReducedMotion();
   return (
     <div className="wrap hero-flow">
-      <ol className="flow" aria-label="Cara kerjaku: dari data, ke proses, ke sistem">
+      <ol className="flow" aria-label="Data analysis highlights">
         {flow.map((f, k) => (
           <motion.li key={f.label} style={{ "--c": f.color }}
             initial={reduced ? false : { opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.25 }}
@@ -184,7 +200,7 @@ export function HeroFlow({ onProject }) {
               <strong className="flow-big">{f.big}</strong>
               <span className="flow-text">{f.text}</span>
               <span className="flow-tools">{f.tools}</span>
-              <span className="flow-go">Lihat studi kasus</span>
+              <span className="flow-go">View case study</span>
             </button>
           </motion.li>
         ))}
